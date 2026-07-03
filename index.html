@@ -20,7 +20,7 @@
 
         * {
             box-sizing: border-box;
-            touch-action: manipulation;
+            touch-action: manipulation; /* Оптимизация кликов на мобильных */
         }
 
         body {
@@ -39,7 +39,7 @@
             min-height: 100vh;
         }
 
-        /* Верхняя навигация как на макете */
+        /* Верхняя навигация */
         .top-nav {
             display: flex;
             gap: 15px;
@@ -64,7 +64,7 @@
             color: var(--text-main);
         }
 
-        /* Заголовок в стиле макета */
+        /* Заголовок */
         .hero-section {
             text-align: center;
             margin-bottom: 40px;
@@ -88,7 +88,7 @@
             margin: 0;
         }
 
-        /* Декоративные заголовки блоков с полосами как на макете */
+        /* Декоративные заголовки */
         .block-header-wrapper {
             display: flex;
             align-items: center;
@@ -162,6 +162,8 @@
         canvas {
             display: block;
             background-color: rgba(15, 23, 42, 0.6);
+            /* Важно для мобильных: предотвращает жест скролла страницы при перетаскивании элементов по холсту */
+            touch-action: none; 
         }
 
         .sidebar {
@@ -172,7 +174,7 @@
             gap: 16px;
         }
 
-        /* Инструменты / Кнопки режимов */
+        /* Инструменты */
         .mode-selector {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -309,7 +311,7 @@
                 flex-direction: column;
             }
             .canvas-container {
-                height: 360px;
+                height: 380px;
             }
             .sidebar {
                 flex: none;
@@ -319,6 +321,14 @@
     </style>
 </head>
 <body>
+
+    <!-- Навигация -->
+    <div class="top-nav">
+        <a href="#">Ссылка 1</a>
+        <a href="#">Ссылка 2</a>
+        <a href="#">Ссылка 3</a>
+        <a href="#">Контакты</a>
+    </div>
 
     <!-- Заголовки -->
     <div class="hero-section">
@@ -433,7 +443,6 @@
         window.addEventListener('resize', resizeCanvas);
         setTimeout(resizeCanvas, 100);
 
-        // Сетка в сине-серых тонах темной темы
         function drawGrid() {
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.02)';
             ctx.lineWidth = 1;
@@ -446,7 +455,6 @@
             }
         }
 
-        // Вычисление направления привязки угла
         function getSnappedPoint(anchor, current) {
             const dx = current.x - anchor.x;
             const dy = current.y - anchor.y;
@@ -477,7 +485,6 @@
             return { point: current, isSnapped: false, angleDeg: 0 };
         }
 
-        // Основной рендеринг чертежа
         function draw() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             drawGrid();
@@ -558,7 +565,7 @@
             if (cornice.length > 0) {
                 ctx.strokeStyle = varColor('--cornice-color');
                 ctx.lineWidth = 3;
-                ctx.setLineDash([8, 6]); // Прерывистая
+                ctx.setLineDash([8, 6]); 
                 ctx.beginPath();
                 ctx.moveTo(cornice[0].x, cornice[0].y);
                 for (let i = 1; i < cornice.length; i++) {
@@ -567,7 +574,6 @@
                 ctx.stroke();
                 ctx.setLineDash([]);
 
-                // Рисование узелков карниза для возможности их перетаскивания
                 cornice.forEach((p, idx) => {
                     ctx.fillStyle = '#60a5fa';
                     ctx.beginPath();
@@ -590,7 +596,6 @@
 
             // 6. Отрисовка точек света (Синие светящиеся закрашенные кружки)
             lights.forEach((light) => {
-                // Внешнее неоновое свечение (радиальный градиент)
                 const glow = ctx.createRadialGradient(light.x, light.y, 2, light.x, light.y, 14);
                 glow.addColorStop(0, 'rgba(59, 130, 246, 1)');
                 glow.addColorStop(0.3, 'rgba(59, 130, 246, 0.6)');
@@ -601,7 +606,6 @@
                 ctx.arc(light.x, light.y, 14, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Ядро источника света
                 ctx.fillStyle = '#ffffff';
                 ctx.beginPath();
                 ctx.arc(light.x, light.y, 5, 0, Math.PI * 2);
@@ -615,7 +619,6 @@
                 ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Белый блик центра вершины
                 ctx.fillStyle = '#ffffff';
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
@@ -799,23 +802,22 @@
             }
         }
 
+        // Унифицированное получение координат для Мыши и Сенсора (через pointer API)
         function getPointerPos(e) {
             const rect = canvas.getBoundingClientRect();
-            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
             return {
-                x: clientX - rect.left,
-                y: clientY - rect.top
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
             };
         }
 
-        // Клик по экрану
+        // Единый обработчик начала действия (нажатие / касание)
         function handleStart(x, y) {
             if (activeMode === 'walls') {
                 if (!isClosed) {
                     if (points.length >= 3) {
                         const first = points[0];
-                        if (Math.hypot(x - first.x, y - first.y) < 18) {
+                        if (Math.hypot(x - first.x, y - first.y) < 22) { // Увеличен радиус захвата первой точки для мобильных
                             closeContour();
                             return;
                         }
@@ -833,35 +835,30 @@
                     draw();
                 }
             } else if (activeMode === 'lights') {
-                // Добавление точки света синего цвета
                 lights.push({ x, y });
                 draw();
             } else if (activeMode === 'cornice') {
-                // Добавление точки карниза
                 cornice.push({ x, y });
                 draw();
             } else if (activeMode === 'edit') {
-                // Поиск захвата объектов для перемещения
-                // 1. Проверяем углы стен
+                // Захват узлов для перемещения
                 points.forEach((p, idx) => {
-                    if (Math.hypot(x - p.x, y - p.y) < 18) {
+                    if (Math.hypot(x - p.x, y - p.y) < 22) {
                         draggedPointIndex = idx;
                     }
                 });
 
-                // 2. Проверяем точки света
                 if (draggedPointIndex === null) {
                     lights.forEach((l, idx) => {
-                        if (Math.hypot(x - l.x, y - l.y) < 18) {
+                        if (Math.hypot(x - l.x, y - l.y) < 22) {
                             draggedLightIndex = idx;
                         }
                     });
                 }
 
-                // 3. Проверяем узлы карниза
                 if (draggedPointIndex === null && draggedLightIndex === null) {
                     cornice.forEach((c, idx) => {
-                        if (Math.hypot(x - c.x, y - c.y) < 14) {
+                        if (Math.hypot(x - c.x, y - c.y) < 18) {
                             draggedCorniceIndex = idx;
                         }
                     });
@@ -869,7 +866,7 @@
             }
         }
 
-        // Перетаскивание пальцем / курсором
+        // Единый обработчик движения (мышь / палец)
         function handleMove(x, y) {
             currentPointerPos = { x, y };
 
@@ -895,6 +892,7 @@
             draw();
         }
 
+        // Единый обработчик завершения действия
         function handleEnd() {
             draggedPointIndex = null;
             draggedLightIndex = null;
@@ -904,25 +902,42 @@
             }
         }
 
-        // Обработка клика режима "Стены"
+        // Подключение PointerEvents (решает проблемы с прокруткой и тачем на смартфонах)
+        canvas.addEventListener('pointerdown', (e) => {
+            const pos = getPointerPos(e);
+            handleStart(pos.x, pos.y);
+            canvas.setPointerCapture(e.pointerId); // Удерживает фокус тача за пределами холста
+            e.preventDefault();
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            const pos = getPointerPos(e);
+            handleMove(pos.x, pos.y);
+            e.preventDefault();
+        });
+
+        canvas.addEventListener('pointerup', (e) => {
+            handleEnd();
+            canvas.releasePointerCapture(e.pointerId);
+            e.preventDefault();
+        });
+
+        // Обработка режимов
         modeWallsBtn.addEventListener('click', () => {
             switchMode('walls');
             instructions.innerText = "Режим СТЕНЫ: Нажимайте на холст, чтобы последовательно выстроить углы помещения.";
         });
 
-        // Обработка клика режима "Свет"
         modeLightsBtn.addEventListener('click', () => {
             switchMode('lights');
             instructions.innerText = "Режим СВЕТ: Нажимайте на чертеж, чтобы установить точечные светильники синего цвета.";
         });
 
-        // Обработка клика режима "Карниз"
         modeCorniceBtn.addEventListener('click', () => {
             switchMode('cornice');
             instructions.innerText = "Режим КАРНИЗ: Кликайте по холсту, чтобы проложить траекторию карниза (синяя прерывистая линия).";
         });
 
-        // Обработка клика режима "Двигать"
         modeEditBtn.addEventListener('click', () => {
             switchMode('edit');
             instructions.innerText = "Режим ДВИГАТЬ: Перетаскивайте мышкой/пальцем любые узлы стен, карнизов или точки света.";
@@ -937,30 +952,6 @@
             if (mode === 'edit') modeEditBtn.classList.add('active');
             draw();
         }
-
-        canvas.addEventListener('mousedown', (e) => {
-            const pos = getPointerPos(e);
-            handleStart(pos.x, pos.y);
-        });
-        canvas.addEventListener('mousemove', (e) => {
-            const pos = getPointerPos(e);
-            handleMove(pos.x, pos.y);
-        });
-        window.addEventListener('mouseup', handleEnd);
-
-        canvas.addEventListener('touchstart', (e) => {
-            const pos = getPointerPos(e);
-            handleStart(pos.x, pos.y);
-            e.preventDefault();
-        }, { passive: false });
-
-        canvas.addEventListener('touchmove', (e) => {
-            const pos = getPointerPos(e);
-            handleMove(pos.x, pos.y);
-            e.preventDefault();
-        }, { passive: false });
-
-        window.addEventListener('touchend', handleEnd);
 
         function closeContour() {
             if (points.length < 3) return;
