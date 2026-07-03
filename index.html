@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Конструктор помещений - GM VRN Style</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-glow: rgba(37, 99, 235, 0.4);
+            --bg: #030712;
+            --card-bg: rgba(30, 41, 59, 0.4);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --snap-color: #10b981;
+            --light-color: #3b82f6;
+            --cornice-color: #3b82f6;
+        }
+
+        * {
+            box-sizing: border-box;
+            touch-action: manipulation;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            padding: 20px 10px;
+            background-color: var(--bg);
+            background-image: 
+                radial-gradient(circle at 20% 15%, rgba(37, 99, 235, 0.18) 0%, transparent 50%),
+                radial-gradient(circle at 80% 85%, rgba(29, 78, 216, 0.22) 0%, transparent 60%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Верхняя навигация как на макете */
+        .top-nav {
+            display: flex;
+            gap: 15px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 8px 24px;
+            border-radius: 40px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(8px);
+        }
+
+        .top-nav a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            transition: color 0.2s;
+        }
+
+        .top-nav a:hover {
+            color: var(--text-main);
+        }
+
+        /* Заголовок в стиле макета */
+        .hero-section {
+            text-align: center;
+            margin-bottom: 40px;
+            width: 100%;
+        }
+
+        .hero-section h1 {
+            font-size: 2.8rem;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            margin: 0 0 8px 0;
+            text-transform: uppercase;
+            background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-section p {
+            color: var(--text-muted);
+            font-size: 1rem;
+            margin: 0;
+        }
+
+        /* Декоративные заголовки блоков с полосами как на макете */
+        .block-header-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            margin-bottom: 20px;
+            margin-top: 10px;
+        }
+
+        .block-header {
+            text-align: left;
+        }
+
+        .block-header h2 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            margin: 0;
+            text-transform: uppercase;
+        }
+
+        .block-header p {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin: 4px 0 0 0;
+        }
+
+        .decor-lines {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            width: 120px;
+        }
+
+        .decor-line {
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4));
+        }
+        .decor-line:nth-child(2) { width: 80%; align-self: flex-end; }
+        .decor-line:nth-child(3) { width: 50%; align-self: flex-end; }
+
+        /* Контейнер */
+        .container {
+            display: flex;
+            flex-direction: row;
+            gap: 20px;
+            max-width: 1100px;
+            width: 100%;
+            margin-bottom: 60px;
+        }
+
+        /* Панели */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        .canvas-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            min-height: 480px;
+        }
+
+        canvas {
+            display: block;
+            background-color: rgba(15, 23, 42, 0.6);
+        }
+
+        .sidebar {
+            flex: 0 0 340px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* Инструменты / Кнопки режимов */
+        .mode-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.02);
+            padding: 6px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .btn-mode {
+            background: transparent;
+            color: var(--text-muted);
+            border: none;
+            padding: 8px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-mode.active {
+            background: var(--primary);
+            color: var(--text-main);
+            box-shadow: 0 0 12px var(--primary-glow);
+        }
+
+        .btn {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            width: 100%;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .btn:hover:not(:disabled) {
+            background-color: var(--primary);
+            border-color: transparent;
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background-color: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: #f87171;
+        }
+        .btn-secondary:hover {
+            background-color: var(--accent);
+            color: white;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
+        }
+
+        .instruction {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+            margin: 0;
+            background: rgba(255, 255, 255, 0.02);
+            padding: 10px;
+            border-radius: 10px;
+            border-left: 3px solid var(--primary);
+        }
+
+        .results h3 {
+            margin: 0 0 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 6px;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .data-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+        }
+
+        .data-item span:first-child {
+            color: var(--text-muted);
+        }
+
+        .list-container {
+            max-height: 140px;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.2);
+            margin-bottom: 10px;
+        }
+
+        .num-input {
+            width: 70px;
+            padding: 4px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            font-size: 0.8rem;
+            text-align: right;
+            font-weight: bold;
+            color: var(--text-main);
+        }
+
+        .num-input:focus {
+            outline: 1.5px solid var(--primary);
+        }
+
+        h4 {
+            margin: 10px 0 5px 0;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            .canvas-container {
+                height: 360px;
+            }
+            .sidebar {
+                flex: none;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Заголовки -->
+    <div class="hero-section">
+        <h1>Чертеж комнаты</h1>
+        <p>Калькулятор площади, карнизов и точек освещения</p>
+    </div>
+
+    <div class="container">
+        
+        <!-- Поле чертежа -->
+        <div class="card canvas-container">
+            <canvas id="roomCanvas"></canvas>
+        </div>
+
+        <!-- Управление -->
+        <div class="card sidebar">
+            
+            <div class="block-header-wrapper">
+                <div class="block-header">
+                    <h2>БЛОК 1</h2>
+                    <p>Панель управления инструментами</p>
+                </div>
+                <div class="decor-lines">
+                    <div class="decor-line"></div>
+                    <div class="decor-line"></div>
+                    <div class="decor-line"></div>
+                </div>
+            </div>
+
+            <!-- Селектор режимов -->
+            <div class="mode-selector">
+                <button class="btn-mode active" id="modeWallsBtn">Стены</button>
+                <button class="btn-mode" id="modeLightsBtn">Свет</button>
+                <button class="btn-mode" id="modeCorniceBtn">Карниз</button>
+                <button class="btn-mode" id="modeEditBtn" disabled>Двигать</button>
+            </div>
+
+            <p class="instruction" id="instructions">
+                Режим СТЕНЫ: Нажимайте на холст, чтобы последовательно выстроить углы помещения. Для замыкания нажмите "Замкнуть".
+            </p>
+
+            <button class="btn" id="closeBtn" disabled>Замкнуть контур</button>
+            <button class="btn btn-secondary" id="clearBtn">Очистить чертеж</button>
+
+            <div class="results">
+                <h3>Характеристики</h3>
+                <div class="data-item">
+                    <span>Площадь (S):</span>
+                    <span id="resArea" style="font-weight: bold; color: var(--light-color);">0.00 м²</span>
+                </div>
+                <div class="data-item">
+                    <span>Периметр (P):</span>
+                    <span id="resPerimeter" style="font-weight: bold;">0.00 м</span>
+                </div>
+                
+                <h4>Стены (м):</h4>
+                <div class="list-container" id="wallsList">—</div>
+
+                <h4>Диагонали из узелка A (м):</h4>
+                <div class="list-container" id="diagonalsList">—</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('roomCanvas');
+        const ctx = canvas.getContext('2d');
+        const closeBtn = document.getElementById('closeBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const instructions = document.getElementById('instructions');
+
+        // Кнопки режимов
+        const modeWallsBtn = document.getElementById('modeWallsBtn');
+        const modeLightsBtn = document.getElementById('modeLightsBtn');
+        const modeCorniceBtn = document.getElementById('modeCorniceBtn');
+        const modeEditBtn = document.getElementById('modeEditBtn');
+
+        const resArea = document.getElementById('resArea');
+        const resPerimeter = document.getElementById('resPerimeter');
+        const wallsList = document.getElementById('wallsList');
+        const diagonalsList = document.getElementById('diagonalsList');
+
+        const scale = 50; 
+        
+        // Массивы данных чертежа
+        let points = [];        // Углы стен
+        let lights = [];        // Точки света [{x, y}]
+        let cornice = [];       // Точки синего карниза [{x, y}]
+        
+        let isClosed = false;
+        let activeMode = 'walls'; // 'walls', 'lights', 'cornice', 'edit'
+        
+        // Индексы перетаскиваемых объектов
+        let draggedPointIndex = null;
+        let draggedLightIndex = null;
+        let draggedCorniceIndex = null;
+
+        let currentPointerPos = null;
+
+        let targetWalls = [];
+        let targetDiagonals = [];
+
+        const SNAP_ANGLE_DEG = 15;     
+        const SNAP_THRESHOLD_DEG = 5;  
+
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            draw();
+        }
+        window.addEventListener('resize', resizeCanvas);
+        setTimeout(resizeCanvas, 100);
+
+        // Сетка в сине-серых тонах темной темы
+        function drawGrid() {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.02)';
+            ctx.lineWidth = 1;
+            const step = 25; 
+            for (let x = 0; x < canvas.width; x += step) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += step) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+            }
+        }
+
+        // Вычисление направления привязки угла
+        function getSnappedPoint(anchor, current) {
+            const dx = current.x - anchor.x;
+            const dy = current.y - anchor.y;
+            const dist = Math.hypot(dx, dy);
+            
+            if (dist < 10) return { point: current, isSnapped: false, angleDeg: 0 };
+
+            const angleRad = Math.atan2(dy, dx);
+            const snapRad = (SNAP_ANGLE_DEG * Math.PI) / 180;
+            const thresholdRad = (SNAP_THRESHOLD_DEG * Math.PI) / 180;
+
+            const snappedAngleRad = Math.round(angleRad / snapRad) * snapRad;
+
+            if (Math.abs(angleRad - snappedAngleRad) < thresholdRad) {
+                let deg = Math.round((snappedAngleRad * 180) / Math.PI);
+                if (deg < 0) deg += 360;
+
+                return {
+                    point: {
+                        x: anchor.x + dist * Math.cos(snappedAngleRad),
+                        y: anchor.y + dist * Math.sin(snappedAngleRad)
+                    },
+                    isSnapped: true,
+                    angleDeg: deg
+                };
+            }
+
+            return { point: current, isSnapped: false, angleDeg: 0 };
+        }
+
+        // Основной рендеринг чертежа
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawGrid();
+
+            // 1. Отрисовка заливки комнаты
+            if (isClosed && points.length > 0) {
+                ctx.fillStyle = 'rgba(37, 99, 235, 0.04)';
+                ctx.beginPath();
+                ctx.moveTo(points[0].x, points[0].y);
+                for (let i = 1; i < points.length; i++) {
+                    ctx.lineTo(points[i].x, points[i].y);
+                }
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // 2. Отрисовка стен (Черные с неоновой обводкой)
+            if (points.length > 0) {
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(points[0].x, points[0].y);
+                const limit = isClosed ? points.length + 1 : points.length;
+                for (let i = 1; i < limit; i++) {
+                    const p = points[i % points.length];
+                    ctx.lineTo(p.x, p.y);
+                }
+                ctx.stroke();
+
+                // Внутренняя неоновая линия стен
+                ctx.strokeStyle = '#3b82f6';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            }
+
+            // 3. Направляющая линия при построении стен (магнитная)
+            if (activeMode === 'walls' && !isClosed && points.length > 0 && currentPointerPos) {
+                const anchor = points[points.length - 1];
+                const snapResult = getSnappedPoint(anchor, currentPointerPos);
+                
+                ctx.lineWidth = 1.5;
+                if (snapResult.isSnapped) {
+                    ctx.strokeStyle = '#10b981';
+                    ctx.setLineDash([2, 2]);
+                } else {
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+                    ctx.setLineDash([4, 4]);
+                }
+
+                ctx.beginPath();
+                ctx.moveTo(anchor.x, anchor.y);
+                ctx.lineTo(snapResult.point.x, snapResult.point.y);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                if (snapResult.isSnapped) {
+                    ctx.fillStyle = '#10b981';
+                    ctx.font = 'bold 11px sans-serif';
+                    ctx.fillText(`${snapResult.angleDeg}°`, snapResult.point.x + 15, snapResult.point.y + 15);
+                }
+            }
+
+            // 4. Отрисовка жестких диагоналей
+            if (isClosed && points.length > 3) {
+                ctx.strokeStyle = 'rgba(239, 68, 68, 0.25)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([6, 6]);
+                for (let i = 2; i < points.length - 1; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(points[0].x, points[0].y);
+                    ctx.lineTo(points[i].x, points[i].y);
+                    ctx.stroke();
+                }
+                ctx.setLineDash([]);
+            }
+
+            // 5. Отрисовка карниза (Синяя прерывистая линия)
+            if (cornice.length > 0) {
+                ctx.strokeStyle = varColor('--cornice-color');
+                ctx.lineWidth = 3;
+                ctx.setLineDash([8, 6]); // Прерывистая
+                ctx.beginPath();
+                ctx.moveTo(cornice[0].x, cornice[0].y);
+                for (let i = 1; i < cornice.length; i++) {
+                    ctx.lineTo(cornice[i].x, cornice[i].y);
+                }
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Рисование узелков карниза для возможности их перетаскивания
+                cornice.forEach((p, idx) => {
+                    ctx.fillStyle = '#60a5fa';
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+
+            // Направляющая линия карниза при построении
+            if (activeMode === 'cornice' && cornice.length > 0 && currentPointerPos) {
+                ctx.strokeStyle = 'rgba(59, 130, 246, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([8, 6]);
+                ctx.beginPath();
+                ctx.moveTo(cornice[cornice.length - 1].x, cornice[cornice.length - 1].y);
+                ctx.lineTo(currentPointerPos.x, currentPointerPos.y);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            // 6. Отрисовка точек света (Синие светящиеся закрашенные кружки)
+            lights.forEach((light) => {
+                // Внешнее неоновое свечение (радиальный градиент)
+                const glow = ctx.createRadialGradient(light.x, light.y, 2, light.x, light.y, 14);
+                glow.addColorStop(0, 'rgba(59, 130, 246, 1)');
+                glow.addColorStop(0.3, 'rgba(59, 130, 246, 0.6)');
+                glow.addColorStop(1, 'rgba(59, 130, 246, 0)');
+                
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(light.x, light.y, 14, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Ядро источника света
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(light.x, light.y, 5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 7. Отрисовка вершин (Углы стен)
+            points.forEach((p, idx) => {
+                ctx.fillStyle = isClosed ? '#ef4444' : '#2563eb';
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Белый блик центра вершины
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = varColor('--text-main');
+                ctx.font = 'bold 12px sans-serif';
+                ctx.fillText(String.fromCharCode(65 + idx), p.x + 12, p.y - 12);
+            });
+        }
+
+        function varColor(name) {
+            return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#2563eb';
+        }
+
+        function getWindingOrder(pts) {
+            let sum = 0;
+            for (let i = 0; i < pts.length; i++) {
+                const p1 = pts[i];
+                const p2 = pts[(i + 1) % pts.length];
+                sum += (p2.x - p1.x) * (p2.y + p1.y);
+            }
+            return sum > 0;
+        }
+
+        function solveSSS(pA, pB, b, a, sweepClockwise) {
+            const c = Math.hypot(pB.x - pA.x, pB.y - pA.y);
+            if (c === 0) return { x: pA.x, y: pA.y };
+
+            let x = (c * c - a * a + b * b) / (2 * c);
+            let y2 = b * b - x * x;
+            let y = y2 > 0 ? Math.sqrt(y2) : 0;
+
+            const dx = (pB.x - pA.x) / c;
+            const dy = (pB.y - pA.y) / c;
+
+            const nx = sweepClockwise ? -dy : dy;
+            const ny = sweepClockwise ? dx : -dx;
+
+            return {
+                x: pA.x + x * dx + y * nx,
+                y: pA.y + x * dy + y * ny
+            };
+        }
+
+        function reconstructPolygon() {
+            if (points.length < 3) return;
+
+            const newPoints = new Array(points.length);
+            newPoints[0] = { x: points[0].x, y: points[0].y };
+
+            const dx0 = points[1].x - points[0].x;
+            const dy0 = points[1].y - points[0].y;
+            const angle0 = Math.atan2(dy0, dx0);
+
+            const len0 = targetWalls[0] * scale;
+            newPoints[1] = {
+                x: newPoints[0].x + len0 * Math.cos(angle0),
+                y: newPoints[0].y + len0 * Math.sin(angle0)
+            };
+
+            const isCW = getWindingOrder(points);
+
+            for (let i = 2; i < points.length; i++) {
+                const pA = newPoints[0];
+                const pB = newPoints[i - 1];
+
+                const b = targetDiagonals[i - 2] * scale; 
+                const a = targetWalls[i - 1] * scale;     
+
+                newPoints[i] = solveSSS(pA, pB, b, a, isCW);
+            }
+
+            for (let i = 0; i < points.length; i++) {
+                points[i].x = newPoints[i].x;
+                points[i].y = newPoints[i].y;
+            }
+        }
+
+        function calculate() {
+            if (points.length < 3 || !isClosed) {
+                resArea.innerText = "0.00 м²";
+                resPerimeter.innerText = "0.00 м";
+                return;
+            }
+
+            let perimeter = 0;
+            for (let i = 0; i < points.length; i++) {
+                perimeter += targetWalls[i];
+            }
+            resPerimeter.innerText = `${perimeter.toFixed(2)} м`;
+
+            let area = 0;
+            const n = points.length;
+            for (let i = 0; i < n; i++) {
+                const j = (i + 1) % n;
+                area += points[i].x * points[j].y;
+                area -= points[j].x * points[i].y;
+            }
+            area = Math.abs(area) / 2;
+            const areaMeters = area / (scale * scale);
+            resArea.innerText = `${areaMeters.toFixed(2)} м²`;
+
+            if (document.activeElement.tagName !== 'INPUT') {
+                updateInputsList();
+            }
+        }
+
+        function updateInputsList() {
+            if (!isClosed) {
+                wallsList.innerHTML = "—";
+                diagonalsList.innerHTML = "—";
+                return;
+            }
+
+            let wallsHTML = '';
+            for (let i = 0; i < points.length; i++) {
+                const name = String.fromCharCode(65 + i) + String.fromCharCode(65 + ((i + 1) % points.length));
+                wallsHTML += `
+                    <div class="data-item">
+                        <span>Стена ${name}:</span>
+                        <input type="number" step="0.01" class="num-input" data-type="wall" data-idx="${i}" value="${targetWalls[i].toFixed(2)}">
+                    </div>`;
+            }
+            wallsList.innerHTML = wallsHTML;
+
+            let diagonalsHTML = '';
+            for (let i = 0; i < targetDiagonals.length; i++) {
+                const name = "A" + String.fromCharCode(65 + i + 2);
+                diagonalsHTML += `
+                    <div class="data-item">
+                        <span>Диагональ ${name}:</span>
+                        <input type="number" step="0.01" class="num-input" data-type="diag" data-idx="${i}" value="${targetDiagonals[i].toFixed(2)}">
+                    </div>`;
+            }
+            diagonalsList.innerHTML = diagonalsHTML || '<div style="color: #64748b; font-size: 0.8rem; text-align: center;">Необходима фигура от 4-х углов</div>';
+
+            document.querySelectorAll('.num-input').forEach(input => {
+                input.addEventListener('change', handleInputChange);
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        handleInputChange(e);
+                        input.blur();
+                    }
+                });
+            });
+        }
+
+        function handleInputChange(e) {
+            const input = e.target;
+            const newVal = parseFloat(input.value);
+            if (isNaN(newVal) || newVal <= 0) return;
+
+            const type = input.dataset.type;
+            const idx = parseInt(input.dataset.idx);
+
+            if (type === 'wall') {
+                targetWalls[idx] = newVal;
+            } else if (type === 'diag') {
+                targetDiagonals[idx] = newVal;
+            }
+
+            reconstructPolygon();
+            draw();
+            calculate();
+        }
+
+        function updateTargetsFromCoordinates() {
+            targetWalls = [];
+            for (let i = 0; i < points.length; i++) {
+                const p1 = points[i];
+                const p2 = points[(i + 1) % points.length];
+                targetWalls.push(Math.hypot(p2.x - p1.x, p2.y - p1.y) / scale);
+            }
+
+            targetDiagonals = [];
+            for (let i = 2; i < points.length - 1; i++) {
+                const p1 = points[0];
+                const p2 = points[i];
+                targetDiagonals.push(Math.hypot(p2.x - p1.x, p2.y - p1.y) / scale);
+            }
+        }
+
+        function getPointerPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+
+        // Клик по экрану
+        function handleStart(x, y) {
+            if (activeMode === 'walls') {
+                if (!isClosed) {
+                    if (points.length >= 3) {
+                        const first = points[0];
+                        if (Math.hypot(x - first.x, y - first.y) < 18) {
+                            closeContour();
+                            return;
+                        }
+                    }
+                    
+                    let finalPos = { x, y };
+                    if (points.length > 0) {
+                        const anchor = points[points.length - 1];
+                        const snapResult = getSnappedPoint(anchor, finalPos);
+                        finalPos = snapResult.point;
+                    }
+
+                    points.push(finalPos);
+                    if (points.length >= 3) closeBtn.removeAttribute('disabled');
+                    draw();
+                }
+            } else if (activeMode === 'lights') {
+                // Добавление точки света синего цвета
+                lights.push({ x, y });
+                draw();
+            } else if (activeMode === 'cornice') {
+                // Добавление точки карниза
+                cornice.push({ x, y });
+                draw();
+            } else if (activeMode === 'edit') {
+                // Поиск захвата объектов для перемещения
+                // 1. Проверяем углы стен
+                points.forEach((p, idx) => {
+                    if (Math.hypot(x - p.x, y - p.y) < 18) {
+                        draggedPointIndex = idx;
+                    }
+                });
+
+                // 2. Проверяем точки света
+                if (draggedPointIndex === null) {
+                    lights.forEach((l, idx) => {
+                        if (Math.hypot(x - l.x, y - l.y) < 18) {
+                            draggedLightIndex = idx;
+                        }
+                    });
+                }
+
+                // 3. Проверяем узлы карниза
+                if (draggedPointIndex === null && draggedLightIndex === null) {
+                    cornice.forEach((c, idx) => {
+                        if (Math.hypot(x - c.x, y - c.y) < 14) {
+                            draggedCorniceIndex = idx;
+                        }
+                    });
+                }
+            }
+        }
+
+        // Перетаскивание пальцем / курсором
+        function handleMove(x, y) {
+            currentPointerPos = { x, y };
+
+            if (activeMode === 'edit') {
+                if (draggedPointIndex !== null) {
+                    let targetPos = { x, y };
+                    const n = points.length;
+                    const anchorIdx = (draggedPointIndex - 1 + n) % n;
+                    const anchor = points[anchorIdx];
+                    
+                    const snapResult = getSnappedPoint(anchor, targetPos);
+                    points[draggedPointIndex].x = snapResult.point.x;
+                    points[draggedPointIndex].y = snapResult.point.y;
+
+                    updateTargetsFromCoordinates();
+                    calculate();
+                } else if (draggedLightIndex !== null) {
+                    lights[draggedLightIndex] = { x, y };
+                } else if (draggedCorniceIndex !== null) {
+                    cornice[draggedCorniceIndex] = { x, y };
+                }
+            }
+            draw();
+        }
+
+        function handleEnd() {
+            draggedPointIndex = null;
+            draggedLightIndex = null;
+            draggedCorniceIndex = null;
+            if (activeMode === 'edit') {
+                updateInputsList();
+            }
+        }
+
+        // Обработка клика режима "Стены"
+        modeWallsBtn.addEventListener('click', () => {
+            switchMode('walls');
+            instructions.innerText = "Режим СТЕНЫ: Нажимайте на холст, чтобы последовательно выстроить углы помещения.";
+        });
+
+        // Обработка клика режима "Свет"
+        modeLightsBtn.addEventListener('click', () => {
+            switchMode('lights');
+            instructions.innerText = "Режим СВЕТ: Нажимайте на чертеж, чтобы установить точечные светильники синего цвета.";
+        });
+
+        // Обработка клика режима "Карниз"
+        modeCorniceBtn.addEventListener('click', () => {
+            switchMode('cornice');
+            instructions.innerText = "Режим КАРНИЗ: Кликайте по холсту, чтобы проложить траекторию карниза (синяя прерывистая линия).";
+        });
+
+        // Обработка клика режима "Двигать"
+        modeEditBtn.addEventListener('click', () => {
+            switchMode('edit');
+            instructions.innerText = "Режим ДВИГАТЬ: Перетаскивайте мышкой/пальцем любые узлы стен, карнизов или точки света.";
+        });
+
+        function switchMode(mode) {
+            activeMode = mode;
+            document.querySelectorAll('.btn-mode').forEach(btn => btn.classList.remove('active'));
+            if (mode === 'walls') modeWallsBtn.classList.add('active');
+            if (mode === 'lights') modeLightsBtn.classList.add('active');
+            if (mode === 'cornice') modeCorniceBtn.classList.add('active');
+            if (mode === 'edit') modeEditBtn.classList.add('active');
+            draw();
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            const pos = getPointerPos(e);
+            handleStart(pos.x, pos.y);
+        });
+        canvas.addEventListener('mousemove', (e) => {
+            const pos = getPointerPos(e);
+            handleMove(pos.x, pos.y);
+        });
+        window.addEventListener('mouseup', handleEnd);
+
+        canvas.addEventListener('touchstart', (e) => {
+            const pos = getPointerPos(e);
+            handleStart(pos.x, pos.y);
+            e.preventDefault();
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            const pos = getPointerPos(e);
+            handleMove(pos.x, pos.y);
+            e.preventDefault();
+        }, { passive: false });
+
+        window.addEventListener('touchend', handleEnd);
+
+        function closeContour() {
+            if (points.length < 3) return;
+            isClosed = true;
+            closeBtn.setAttribute('disabled', 'true');
+            modeEditBtn.removeAttribute('disabled');
+            currentPointerPos = null;
+            
+            switchMode('edit');
+            instructions.innerText = "Контур помещения замкнут. Переключите режим сверху для установки света, карниза или редактирования чертежа.";
+            
+            updateTargetsFromCoordinates();
+            draw();
+            calculate();
+        }
+
+        closeBtn.addEventListener('click', closeContour);
+
+        clearBtn.addEventListener('click', () => {
+            points = [];
+            lights = [];
+            cornice = [];
+            isClosed = false;
+            draggedPointIndex = null;
+            currentPointerPos = null;
+            targetWalls = [];
+            targetDiagonals = [];
+            closeBtn.setAttribute('disabled', 'true');
+            modeEditBtn.setAttribute('disabled', 'true');
+            switchMode('walls');
+            instructions.innerText = "Нажимайте на экран, чтобы построить углы. Направляющие автоматически магнитятся под углами 15°, 30°, 45°, 90°, 180°.";
+            draw();
+            calculate();
+        });
+
+        draw();
+    </script>
+</body>
+</html>
